@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 브리핑</title>
+<style>
+:root {
+  color-scheme: light;
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+  color: #182233;
+  background: #f2f5f9;
+  --muted: #5d6c81;
+  --line: #e9eef5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100%, 1312px); margin: auto; padding: clamp(20px, 4.5vw, 62px); }
+header { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 26px; }
+header p { margin: 0 0 8px; color: var(--muted); font-size: .91rem; font-weight: 650; }
+h1, h2, p { overflow-wrap: break-word; }
+h1 { font-size: clamp(2rem, 4.2vw, 3.45rem); line-height: 1.13; letter-spacing: -.074em; margin: 0; font-weight: 850; }
+h2 { margin: 0; letter-spacing: -.055em; font-size: 1.25rem; }
+time { font-variant-numeric: tabular-nums; }
+#clock { font-size: clamp(1.55rem, 3.2vw, 2.8rem); font-weight: 750; letter-spacing: -.07em; white-space: nowrap; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.07fr); gap: 20px; align-items: start; }
+.weather { display: grid; gap: 16px; min-width: 0; }
+.current, .forecast, .news { border-radius: 24px; }
+.current {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 256px; padding: 23px 26px;
+  background: radial-gradient(ellipse at 88% 22%, #5c9bff, transparent 59%), linear-gradient(133deg, #104cbf, #246ce5);
+  color: #fff;
+}
+.current::before, .current::after {
+  content: ""; position: absolute; pointer-events: none; z-index: -1;
+  width: 360px; aspect-ratio: 1; border: 1px solid #ffffff30; border-radius: 50%; top: -81px; right: -130px;
+}
+.current::after { width: 430px; top: -116px; right: -165px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+select {
+  font: inherit; font-size: .9rem; font-weight: 700; min-height: 44px; padding: 6px 12px;
+  background: #124baf; color: #fff; border: 1px solid #b6d6ff85; border-radius: 12px;
+}
+.reading { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-top: 15px; }
+#temp { font-size: clamp(4rem, 9vw, 7rem); font-weight: 760; line-height: .98; letter-spacing: -.1em; font-variant-numeric: tabular-nums; }
+#symbol {
+  min-width: 1.15em; text-align: center; color: #fff3c6;
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif; font-size: clamp(3.6rem, 8vw, 6rem);
+  line-height: 1; text-shadow: 0 8px 25px #13367c70;
+}
+.weather-art { position: relative; flex: 0 1 150px; min-width: 88px; height: 112px; display: grid; place-items: center; }
+.weather-art::before, .weather-art::after { content: ""; position: absolute; pointer-events: none; opacity: 0; }
+.weather-art[data-kind="sun"]::before, .weather-art[data-kind="partly"]::before {
+  opacity: 1; width: 68%; max-width: 95px; aspect-ratio: 1; right: 10%; top: 0; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fff7ca, #ffd65c 48%, #f79c40 84%);
+  box-shadow: 0 7px 25px #edac527d, inset -5px -5px 12px #ea8b4844;
+}
+.weather-art[data-kind="partly"]::before { width: 53%; }
+.weather-art[data-kind="partly"]::after, .weather-art[data-kind="cloud"]::after {
+  opacity: 1; width: 85%; height: 38%; left: 5%; bottom: 12%; border-radius: 99px;
+  background: linear-gradient(170deg, #fff, #c7deff 82%);
+  box-shadow: 0 10px 25px #123a834d;
+}
+.weather-art[data-kind="partly"] #symbol, .weather-art[data-kind="cloud"] #symbol {
+  position: absolute; width: 43%; aspect-ratio: 1; left: 26%; bottom: 22%;
+  border-radius: 50%; background: radial-gradient(circle at 40% 25%, #fff, #d5e7ff);
+  font-size: 0;
+}
+.weather-art[data-kind="sun"] #symbol { visibility: hidden; }
+#conditions { color: #fff; margin: 12px 0 0; font-weight: 680; }
+.current .notice { color: #e2edff; }
+.forecast, .news { background: #fff; box-shadow: 0 9px 30px #142e5510; }
+.forecast { padding: 20px 21px; }
+.forecast h2 { margin-bottom: 14px; }
+.days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; text-align: center; }
+.days li { display: grid; gap: 6px; padding: 4px 2px; justify-items: center; font-size: .8rem; }
+.days li + li { border-left: 1px solid var(--line); }
+.days li:first-child strong { color: #1765d4; }
+.days .day-icon { font-size: 1.24rem; line-height: 1.25; min-height: 1.25em; color: #206cdb; }
+.days .day-rain { color: var(--muted); white-space: nowrap; font-size: .75rem; }
+.days .day-temp { white-space: nowrap; font-size: clamp(.67rem, 1.25vw, .86rem); font-variant-numeric: tabular-nums; font-weight: 700; }
+.news { padding: 23px 24px 13px; min-width: 0; }
+.news .top { align-items: baseline; flex-wrap: wrap; gap: 5px 12px; }
+.news ol { list-style: none; padding: 0; margin: 16px 0 0; }
+.news li { border-top: 1px solid var(--line); }
+.news li:first-child { border: 0; background: #edf5ff; border-radius: 16px; margin-bottom: 4px; }
+.story { display: block; position: relative; color: inherit; text-decoration: none; padding: 11px 26px 11px 0; }
+.news li:first-child .story { padding: 15px 34px 15px 14px; }
+.story::after { content: "↗"; position: absolute; top: 13px; right: 2px; color: #2367ca; font-weight: 700; }
+.news li:first-child .story::after { right: 13px; top: 16px; }
+.story:hover .headline { color: #155dcc; }
+.headline { display: block; font-weight: 730; line-height: 1.42; letter-spacing: -.033em; overflow-wrap: anywhere; }
+.news li:first-child .headline { font-size: clamp(1.07rem, 1.8vw, 1.34rem); letter-spacing: -.047em; }
+.meta, .notice { font-size: .77rem; color: var(--muted); margin: 5px 0 0; }
+.meta { display: block; }
+footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; color: var(--muted); font-size: .82rem; }
+footer a { color: inherit; }
+button { min-height: 44px; font: inherit; font-weight: 700; background: #e6eefb; border: 0; border-radius: 12px; padding: 8px 13px; cursor: pointer; color: #194987; }
+button:disabled { opacity: .6; }
+:focus-visible { outline: 3px solid #2678ef; outline-offset: 3px; }
+.current :focus-visible { outline-color: white; }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; gap: 16px; }
+  header { margin-bottom: 20px; }
+  .current { min-height: 220px; }
+}
+@media (max-width: 360px) {
+  .forecast { padding-inline: 12px; }
+  #clock { font-size: 1.25rem; }
+}
+</style>
+<style>
+.layout { grid-template-columns: minmax(270px, .78fr) minmax(0, 1.65fr); }
+.news { background: transparent; padding: 0; box-shadow: none; }
+.news > .top { margin-bottom: 12px; }
+#topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.topic { min-width: 0; border: 1px solid #dae3ef; border-radius: 18px; padding: 16px; background: #fff; }
+.topic h3 {
+  display: inline-block; margin: 0; padding: 4px 10px; border-radius: 8px;
+  background: #eaf3ff; color: #124b9b; font-size: 1.08rem;
+}
+.topic .topic-stories { margin: 8px 0 0; }
+.news .topic li:first-child { background: transparent; border-radius: 0; margin: 0; }
+.news .topic li:first-child .story, .topic .story { padding: 9px 18px 9px 0; }
+.news .topic li:first-child .story::after, .topic .story::after { top: 10px; right: 0; font-size: .9rem; }
+.news .topic li:first-child .headline, .topic .headline {
+  color: #142238; font-size: clamp(1.02rem, 1.65vw, 1.23rem); line-height: 1.45;
+  font-weight: 750; letter-spacing: -.024em; word-break: keep-all;
+}
+.topic .meta { margin-top: 4px; color: #4e5e74; font-size: .84rem; }
+.topic details summary { cursor: pointer; color: #124b9b; font-size: .9rem; font-weight: 700; padding: 10px 0; min-height: 40px; }
+.days .day-rain { color: #465871; font-size: .85rem; }
+.days .day-temp { font-size: .86rem; }
+@media (orientation: landscape) and (min-width: 760px) {
+  main { padding: clamp(18px, 3vw, 42px); }
+  header { margin-bottom: 19px; }
+  h1 { font-size: clamp(2rem, 3.7vw, 3rem); }
+  .weather { position: sticky; top: 16px; }
+  .current { min-height: 230px; padding: 19px; }
+  #temp { font-size: clamp(3.6rem, 7vw, 6rem); }
+  .forecast { padding: 16px 12px; }
+}
+@media (orientation: portrait), (max-width: 759px) {
+  .layout { grid-template-columns: 1fr; gap: 20px; }
+}
+@media (max-width: 520px) {
+  #topics { grid-template-columns: 1fr; }
+}
+.layout { align-items: stretch; }
+.weather { grid-template-rows: 1fr; }
+.current { display: flex; flex-direction: column; }
+.current .reading { flex: 1; }
+.current .weather-detail { align-self: start; color: #fff; background: #ffffff28; margin-top: 12px; }
+.news { display: grid; grid-template-rows: 1fr; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#topics { grid-template-rows: repeat(3, 1fr); }
+.topic { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.topic-preview { width: 100%; background: transparent; color: #142238; padding: 0; text-align: left; }
+.topic-preview .headline { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.topic-preview:hover { color: #155dcc; }
+.topic .notice:empty { display: none; }
+#detail { width: min(680px, calc(100% - 32px)); max-height: 90vh; border: 1px solid #dae3ef; border-radius: 22px; padding: 24px; color: inherit; background: #fff; }
+#detail::backdrop { background: #121d35a0; }
+#standby {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; color: #f5f8ff; background: #0c1423;
+}
+#standby::backdrop { background: #0c1423; }
+#standby-wake {
+  width: 100%; height: 100%; display: grid; align-content: center; justify-items: center;
+  gap: clamp(10px, 2vh, 24px); padding: 24px; border-radius: 0; color: inherit;
+  background: radial-gradient(ellipse at 50% 65%, #152744, #0c1423 72%);
+}
+#standby-date, #standby-weather { font-size: clamp(1rem, 3vw, 1.9rem); color: #bdd2f3; font-weight: 650; }
+#standby-clock { font-size: clamp(2.8rem, 13vw, 11rem); line-height: 1; letter-spacing: -.07em; font-weight: 750; white-space: nowrap; }
+#standby-hint { color: #a6b7ce; font-size: .9rem; }
+#standby-wake:focus-visible { outline-offset: -6px; }
+#detail ul, #detail ol { list-style: none; padding: 0; }
+.detail-items li { padding: 11px 0; border-top: 1px solid var(--line); }
+.hour-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(65px, 1fr)); gap: 8px; text-align: center; }
+.hour-list li { background: #eaf3ff; border-radius: 10px; padding: 8px 3px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-theme="night"] { color-scheme: dark; background: #111827; color: #edf4ff; --muted: #a8b8ce; --line: #394960; }
+[data-theme="night"] .topic, [data-theme="night"] #detail { background: #1b2639; border-color: #394960; }
+[data-theme="night"] .current { background: radial-gradient(ellipse at 88% 22%, #2b5795, transparent 64%), #183365; }
+[data-theme="night"] .topic h3, [data-theme="night"] button, [data-theme="night"] .hour-list li { background: #273f5f; color: #d3e6ff; }
+[data-theme="night"] .topic-preview { background: transparent; color: #f0f5ff; }
+[data-theme="night"] .topic .meta, [data-theme="night"] .day-rain { color: #a8b8ce; }
+@media (orientation: landscape) and (min-width: 760px) {
+  .weather { position: static; }
+  .topic { padding: clamp(10px, 1.3vw, 16px); }
+  #topics { gap: 9px; }
+  .topic-preview { min-height: 0; }
+  main { padding-block: clamp(12px, 2.6vh, 29px); }
+  footer { margin-top: 10px; }
+}
+</style>
+</head>
+<body>
+<main>
+<header><div><p id="date"></p><h1>오늘의 브리핑</h1></div><time id="clock"></time></header>
+<div class="layout">
+  <section class="weather" aria-labelledby="weather-title">
+    <div class="current">
+      <div class="top"><h2 id="weather-title">현재 날씨</h2><select id="city" aria-label="날씨 지역">
+        <option value="gps">현재 위치(GPS)</option>
+        <option value="seoul">서울</option><option value="incheon">인천</option><option value="suwon">수원</option><option value="daejeon">대전</option><option value="daegu">대구</option><option value="gwangju">광주</option><option value="busan">부산</option><option value="jeju">제주</option>
+      </select></div>
+      <div class="reading"><span id="temp">—°</span><div id="weather-art" class="weather-art" aria-hidden="true"><span id="symbol"></span></div></div>
+      <p id="conditions"></p><p id="weather-note" class="notice" role="status">날씨 불러오는 중</p>
+      <p id="location-note" class="notice"></p>
+      <button type="button" id="weather-detail" class="weather-detail" disabled>시간대별 · 5일 예보</button>
+    </div>
+  </section>
+  <section class="news" aria-labelledby="news-title">
+    <h2 id="news-title" class="visually-hidden">주요 뉴스</h2>
+    <div id="topics"></div>
+  </section>
+</div>
+<footer><div><span><a href="https://open-meteo.com/">Open-Meteo</a> · <a href="https://www.yna.co.kr/rss/index">연합뉴스</a> · <a href="https://news.google.com/?hl=ko&gl=KR&ceid=KR:ko">Google 뉴스</a></span><p id="news-note" class="notice" role="status">뉴스 불러오는 중</p></div><div class="actions"><button id="standby-open" type="button">대기 화면</button><button id="fullscreen" type="button">전체화면</button><button id="refresh" type="button">새로고침</button></div></footer>
+<dialog id="detail" aria-labelledby="detail-title">
+  <div class="top"><h2 id="detail-title"></h2><form method="dialog"><button>닫기</button></form></div>
+  <div id="detail-body"></div>
+</dialog>
+<dialog id="standby" aria-label="대기 화면">
+  <button id="standby-wake" type="button" aria-label="대시보드로 돌아가기">
+    <span id="standby-date"></span>
+    <time id="standby-clock"></time>
+    <span id="standby-weather"></span>
+    <span id="standby-hint">탭해서 대시보드 열기</span>
+  </button>
+</dialog>
+</main>
+<script>
+const get = (id) => document.getElementById(id);
+const city = get('city');
+const clock = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' });
+const secondsClock = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' });
+const calendar = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'Asia/Seoul' });
+const weekday = new Intl.DateTimeFormat('ko-KR', { weekday: 'short', timeZone: 'Asia/Seoul' });
+let weatherRequest = 0;
+let weatherData;
+let weatherStale = false;
+let coordinates;
+const standby = get('standby');
+const idleAfter = 2 * 60 * 1000;
+let lastActivity = Date.now();
+const newsTopics = [
+  ['politics', '정치'], ['economy', '경제'], ['society', '사회'],
+  ['world', '세계'], ['technology', 'IT·과학'], ['sports', '스포츠'],
+];
+
+try { city.value = localStorage.getItem('briefing-location') || 'gps'; } catch (_) {}
+if (!city.value) city.value = 'gps';
+
+function tick() {
+  const now = new Date();
+  const time = secondsClock.format(now);
+  get('clock').textContent = time;
+  get('standby-clock').textContent = time;
+  get('date').textContent = calendar.format(now);
+  get('standby-date').textContent = get('date').textContent;
+  const hour = Number(clock.formatToParts(now).find(part => part.type === 'hour').value);
+  document.documentElement.dataset.theme = hour >= 20 || hour < 6 ? 'night' : 'day';
+  if (now.getTime() - lastActivity >= idleAfter) openStandby();
+}
+
+function updateStandbyWeather() {
+  const rain = weatherData?.daily.precipitation_probability_max[0];
+  get('standby-weather').textContent = weatherData ? [
+    (weatherStale ? '저장된 기온 ' : '현재 ') + degrees(weatherData.current.temperature_2m),
+    Number.isFinite(rain) ? '오늘 강수확률 ' + rain + '%' : '',
+  ].filter(Boolean).join(' · ') : '날씨 정보 없음';
+}
+function openStandby() {
+  if (standby.open || get('detail').open || document.hidden || document.activeElement === city) return;
+  updateStandbyWeather();
+  standby.showModal();
+}
+function recordActivity() { lastActivity = Date.now(); }
+
+for (const event of ['pointerdown', 'keydown', 'scroll']) {
+  document.addEventListener(event, recordActivity, { passive: true, capture: true });
+}
+document.addEventListener('visibilitychange', recordActivity);
+get('standby-open').addEventListener('click', openStandby);
+get('standby-wake').addEventListener('click', () => standby.close());
+standby.addEventListener('close', recordActivity);
+get('detail').addEventListener('close', recordActivity);
+function conditions(code) {
+  if (code === 0) return ['맑음', '☀'];
+  if (code < 3 && Number.isFinite(code)) return ['구름 조금', '⛅︎'];
+  if (code === 3) return ['흐림', '☁'];
+  if ([45,48].includes(code)) return ['안개', '≋'];
+  if ([71,73,75,77,85,86].includes(code)) return ['눈', '❄'];
+  if (code >= 95) return ['뇌우', 'ϟ'];
+  if (code >= 51) return ['비', '☂'];
+  return ['날씨 정보 없음', ''];
+}
+function degrees(value) { return Number.isFinite(value) ? Math.round(value) + '°' : '—'; }
+function element(tag, value) {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  return node;
+}
+function updateLabel(payload) {
+  const timestamp = payload.updated * 1000;
+  return payload.stale
+    ? '마지막 갱신 ' + calendar.format(timestamp) + ' ' + clock.format(timestamp)
+    : '갱신 ' + clock.format(timestamp);
+}
+async function request(path) {
+  const key = 'briefing-cache:' + path;
+  try {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error('Feed unavailable');
+    const payload = await response.json();
+    try { localStorage.setItem(key, JSON.stringify(payload)); } catch (_) {}
+    return payload;
+  } catch (error) {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    if (saved) return { ...saved, stale: true };
+    throw error;
+  }
+}
+async function loadWeather() {
+  const generation = ++weatherRequest;
+  try {
+    const query = city.value === 'gps' && coordinates
+      ? new URLSearchParams({ lat: coordinates.latitude.toFixed(2), lon: coordinates.longitude.toFixed(2) })
+      : new URLSearchParams({ city: city.value === 'gps' ? 'seoul' : city.value });
+    const payload = await request('/api/weather?' + query);
+    if (generation !== weatherRequest) return;
+    const { current, daily } = payload.data;
+    weatherData = payload.data;
+    weatherStale = Boolean(payload.stale);
+    updateStandbyWeather();
+    get('weather-detail').disabled = false;
+    const [label, icon] = conditions(current.weather_code);
+    get('temp').textContent = degrees(current.temperature_2m);
+    get('symbol').textContent = icon;
+    get('weather-art').dataset.kind = ['sun', 'partly', 'partly', 'cloud'][current.weather_code] || '';
+    get('conditions').textContent = label + ' · 체감 ' + degrees(current.apparent_temperature);
+    const rain = daily.precipitation_probability_max[0];
+    if (Number.isFinite(rain)) get('conditions').append(' · 오늘 비 올 확률 ' + rain + '%');
+    get('weather-note').textContent = updateLabel(payload);
+  } catch (_) {
+    if (generation === weatherRequest) get('weather-note').textContent = '날씨에 연결하지 못했어요. 잠시 후 다시 시도합니다.';
+  }
+}
+function openDetail(title, ...content) {
+  get('detail-title').textContent = title;
+  get('detail-body').replaceChildren(...content);
+  get('detail').showModal();
+}
+get('weather-detail').addEventListener('click', () => {
+  const { daily, hourly, current } = weatherData;
+  const hours = element('ul', '');
+  hours.className = 'hour-list';
+  if (hourly) {
+    const start = hourly.time.findIndex(time => time >= current.time.slice(0, 13) + ':00');
+    if (start >= 0) hourly.time.slice(start, start + 8).forEach((time, offset) => {
+      const index = start + offset;
+      const row = element('li', '');
+      const rain = hourly.precipitation_probability[index];
+      row.append(element('strong', time.slice(11)), element('div', degrees(hourly.temperature_2m[index])),
+        element('div', Number.isFinite(rain) ? rain + '%' : '—'));
+      hours.append(row);
+    });
+  }
+  const days = element('ul', '');
+  days.className = 'detail-items';
+  daily.time.forEach((day, index) => {
+    const name = index === 0 ? '오늘' : weekday.format(new Date(day + 'T12:00:00+09:00'));
+    const rain = daily.precipitation_probability_max[index];
+    days.append(element('li', [name, conditions(daily.weather_code[index])[0],
+      degrees(daily.temperature_2m_min[index]) + ' / ' + degrees(daily.temperature_2m_max[index]),
+      Number.isFinite(rain) ? '강수 ' + rain + '%' : null].filter(Boolean).join(' · ')));
+  });
+  openDetail('날씨 예보', element('h3', '앞으로 8시간'), hours,
+    element('h3', '5일 예보'), days);
+});
+function renderStories(stories) {
+  const list = element('ol', '');
+  list.className = 'topic-stories';
+  for (const story of stories) {
+    const item = element('li', '');
+    const link = element('a', '');
+    link.className = 'story';
+    link.href = story.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const headline = element('span', story.title);
+    headline.className = 'headline';
+    const published = Date.parse(story.published);
+    const meta = element('span', [story.source, Number.isFinite(published) ? clock.format(published) : ''].filter(Boolean).join(' · '));
+    meta.className = 'meta';
+    link.append(headline, meta);
+    item.append(link);
+    list.append(item);
+  }
+  return list;
+}
+
+const topicCards = new Map(newsTopics.map(([key, label]) => {
+  const card = element('section', '');
+  card.className = 'topic';
+  const heading = element('h3', label);
+  heading.id = 'topic-' + key;
+  card.setAttribute('aria-labelledby', heading.id);
+  const body = element('div', '');
+  const notice = element('p', '불러오는 중');
+  notice.className = 'notice';
+  card.append(heading, body, notice);
+  get('topics').append(card);
+  return [key, { body, notice }];
+}));
+
+async function loadTopic(key) {
+  try {
+    return await request('/api/news?topic=' + encodeURIComponent(key));
+  } catch (_) {
+    return null;
+  }
+}
+
+function headlineTokens(title) {
+  return new Set(title.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]{2,}/gu) || []);
+}
+function duplicate(story, prior) {
+  if (story.url.split('?')[0] === prior.url.split('?')[0]) return true;
+  const left = headlineTokens(story.title);
+  const right = headlineTokens(prior.title);
+  const shared = [...left].filter(word => right.has(word)).length;
+  return shared >= 3 && shared / new Set([...left, ...right]).size >= .67;
+}
+async function loadNews() {
+  const results = await Promise.all(newsTopics.map(([key]) => loadTopic(key)));
+  const selected = [];
+  const grouped = results.map(payload => ({
+    candidates: payload?.data || [],
+    stories: [],
+  }));
+  for (let position = 0; position < 5; position++) {
+    for (const group of grouped) {
+      if (group.stories.length !== position) continue;
+      const story = group.candidates.find(candidate => !selected.some(prior => duplicate(candidate, prior)));
+      if (!story) continue;
+      group.stories.push(story);
+      selected.push(story);
+    }
+  }
+  newsTopics.forEach(([key, label], index) => {
+    const { body, notice } = topicCards.get(key);
+    const { stories } = grouped[index];
+    if (!stories.length) {
+      body.replaceChildren();
+      notice.textContent = results[index] ? '새 기사 없음' : '기사를 불러오지 못했어요';
+      return;
+    }
+    const preview = element('button', '');
+    preview.type = 'button';
+    preview.className = 'topic-preview';
+    const headline = element('span', stories[0].title);
+    headline.className = 'headline';
+    const source = element('span', stories[0].source);
+    source.className = 'meta';
+    preview.append(headline, source);
+    preview.addEventListener('click', () => {
+      const list = renderStories(stories);
+      list.classList.add('detail-items');
+      openDetail(label, list);
+    });
+    body.replaceChildren(preview);
+    notice.textContent = results[index].stale ? '저장된 기사' : '';
+  });
+  const feeds = results.filter(Boolean);
+  if (!feeds.length) {
+    get('news-note').textContent = '뉴스 연결 지연';
+    return;
+  }
+  get('news-note').textContent = updateLabel({
+    updated: Math.min(...feeds.map(feed => feed.updated)),
+    stale: feeds.length < newsTopics.length || feeds.some(feed => feed.stale),
+  });
+}
+function locate() {
+  if (!navigator.geolocation || !window.isSecureContext) {
+    get('location-note').textContent = '이 주소에서는 GPS를 사용할 수 없어 서울 날씨를 표시해요. 지역을 직접 고를 수 있어요.';
+    return Promise.resolve();
+  }
+  return new Promise(resolve => {
+    get('location-note').textContent = '현재 위치 확인 중';
+    navigator.geolocation.getCurrentPosition(position => {
+      if (city.value === 'gps') {
+        coordinates = position.coords;
+        get('location-note').textContent = '';
+      }
+      resolve();
+    }, () => {
+      if (city.value === 'gps') get('location-note').textContent = '위치 확인이 안 돼 서울 날씨를 표시해요.';
+      resolve();
+    }, { timeout: 6500, maximumAge: 900000 });
+  });
+}
+async function refresh() {
+  const button = get('refresh');
+  if (button.disabled) return;
+  button.disabled = true;
+  try { await Promise.all([city.value === 'gps' && !coordinates ? locate().then(loadWeather) : loadWeather(), loadNews()]); }
+  finally { button.disabled = false; }
+}
+city.addEventListener('change', async () => {
+  ++weatherRequest;
+  try { localStorage.setItem('briefing-location', city.value); } catch (_) {}
+  weatherData = undefined;
+  updateStandbyWeather();
+  get('weather-detail').disabled = true;
+  get('temp').textContent = '—°';
+  for (const id of ['symbol', 'conditions', 'location-note']) get(id).textContent = '';
+  get('weather-art').dataset.kind = '';
+  get('weather-note').textContent = '날씨 불러오는 중';
+  if (city.value === 'gps') await locate();
+  loadWeather();
+});
+const fullscreen = get('fullscreen');
+if (!document.fullscreenEnabled) fullscreen.hidden = true;
+fullscreen.addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch (_) { /* The tablet's kiosk browser can still enter fullscreen. */ }
+});
+document.addEventListener('fullscreenchange', () => {
+  fullscreen.textContent = document.fullscreenElement ? '전체화면 종료' : '전체화면';
+});
+window.addEventListener('online', refresh);
+tick();
+setInterval(tick, 1000);
+if (location.protocol === 'file:') {
+  get('weather-note').textContent = '실시간 날씨를 보려면 node TabS4-Dashboard/server.cjs를 실행해 주세요.';
+  get('news-note').textContent = '서버 실행 후 브라우저에서 http://localhost:8080을 열어 주세요.';
+  get('refresh').disabled = true;
+} else {
+  get('refresh').addEventListener('click', refresh);
+  refresh();
+  setInterval(refresh, 10 * 60 * 1000);
+}
+</script>
+</body>
+</html>
+
